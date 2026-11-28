@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { GestureType, HandTrackingState } from '../types/gesture';
 
 interface GestureOptions {
@@ -8,6 +8,13 @@ interface GestureOptions {
   onPalmHold: () => void;
 }
 
+// Minimum delay between swipe triggers to prevent double navigation.
+const SWIPE_COOLDOWN_MS = 800;
+
+/**
+ * Manages contactless air gesture state, swipe debouncing, and 1-second palm holds.
+ * Stage 1 drives these transitions via the HCI testing panel; Stage 2 binds camera frames.
+ */
 export function useGestureTracking(options: GestureOptions) {
   const [state, setState] = useState<HandTrackingState>({
     isHandDetected: false,
@@ -17,44 +24,56 @@ export function useGestureTracking(options: GestureOptions) {
     lastGestureTimestamp: 0,
   });
 
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+
   const lastGestureTimeRef = useRef<number>(0);
   const palmHoldIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const SWIPE_COOLDOWN_MS = 800; // prevent repeated double swipes
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Trigger Air Swipe
-  const triggerSwipe = useCallback(
-    (direction: 'LEFT_TO_RIGHT' | 'RIGHT_TO_LEFT') => {
-      if (!options.enabled) return;
-      const now = Date.now();
-      if (now - lastGestureTimeRef.current < SWIPE_COOLDOWN_MS) return;
+  // Clean up any active intervals/timeouts when the component unmounts.
+  useEffect(() => {
+    return () => {
+      if (palmHoldIntervalRef.current) clearInterval(palmHoldIntervalRef.current);
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    };
+  }, []);
 
-      lastGestureTimeRef.current = now;
-      const gestureType: GestureType = direction === 'LEFT_TO_RIGHT' ? 'SWIPE_RIGHT' : 'SWIPE_LEFT';
+  /** Trigger a debounced horizontal air swipe (left-to-right or right-to-left). */
+  const triggerSwipe = useCallback((direction: 'LEFT_TO_RIGHT' | 'RIGHT_TO_LEFT') => {
+    const opts = optionsRef.current;
+    if (!opts.enabled) return;
 
-      setState((prev) => ({
-        ...prev,
-        isHandDetected: true,
-        isInDetectionZone: true,
-        activeGesture: gestureType,
-        lastGestureTimestamp: now,
-      }));
+    const now = Date.now();
+    if (now - lastGestureTimeRef.current < SWIPE_COOLDOWN_MS) return;
 
-      if (direction === 'LEFT_TO_RIGHT') {
-        options.onSwipeNext();
-      } else {
-        options.onSwipePrev();
-      }
+    lastGestureTimeRef.current = now;
+    const gestureType: GestureType =
+      direction === 'LEFT_TO_RIGHT' ? 'SWIPE_RIGHT' : 'SWIPE_LEFT';
 
-      setTimeout(() => {
-        setState((prev) => ({ ...prev, activeGesture: 'NONE' }));
-      }, 500);
-    },
-    [options]
-  );
+    setState((prev) => ({
+      ...prev,
+      isHandDetected: true,
+      isInDetectionZone: true,
+      activeGesture: gestureType,
+      lastGestureTimestamp: now,
+    }));
 
-  // Start Open Palm Hold (~1 second requirement per FR-11)
+    if (direction === 'LEFT_TO_RIGHT') {
+      opts.onSwipeNext();
+    } else {
+      opts.onSwipePrev();
+    }
+
+    if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    resetTimerRef.current = setTimeout(() => {
+      setState((prev) => ({ ...prev, activeGesture: 'NONE' }));
+    }, 500);
+  }, []);
+
+  /** Start a ~1 second open-palm hold to pause or dismiss active timers (FR-11). */
   const startPalmHold = useCallback(() => {
-    if (!options.enabled) return;
+    if (!optionsRef.current.enabled) return;
     if (palmHoldIntervalRef.current) clearInterval(palmHoldIntervalRef.current);
 
     setState((prev) => ({
@@ -69,23 +88,29 @@ export function useGestureTracking(options: GestureOptions) {
     palmHoldIntervalRef.current = setInterval(() => {
       progress += 0.15;
       if (progress >= 1.0) {
-        if (palmHoldIntervalRef.current) clearInterval(palmHoldIntervalRef.current);
-        options.onPalmHold();
+        if (palmHoldIntervalRef.current) {
+          clearInterval(palmHoldIntervalRef.current);
+          palmHoldIntervalRef.current = null;
+        }
+        optionsRef.current.onPalmHold();
         setState((prev) => ({
           ...prev,
           palmHoldProgress: 1.0,
           activeGesture: 'NONE',
           lastGestureTimestamp: Date.now(),
         }));
-        setTimeout(() => {
+
+        if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+        resetTimerRef.current = setTimeout(() => {
           setState((prev) => ({ ...prev, palmHoldProgress: 0 }));
         }, 600);
       } else {
         setState((prev) => ({ ...prev, palmHoldProgress: Math.min(1.0, progress) }));
       }
     }, 150);
-  }, [options]);
+  }, []);
 
+  /** Cancel an in-progress palm hold if the hand leaves the detection zone early. */
   const cancelPalmHold = useCallback(() => {
     if (palmHoldIntervalRef.current) {
       clearInterval(palmHoldIntervalRef.current);
@@ -98,6 +123,7 @@ export function useGestureTracking(options: GestureOptions) {
     }));
   }, []);
 
+  /** Update hand-in-zone visibility for future camera frame processors. */
   const setHandDetected = useCallback((detected: boolean, inZone: boolean = true) => {
     setState((prev) => ({
       ...prev,

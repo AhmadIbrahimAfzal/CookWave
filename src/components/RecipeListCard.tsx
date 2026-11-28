@@ -8,10 +8,11 @@ import { LargeButton } from './LargeButton';
 interface RecipeListCardProps {
   recipe: Recipe;
   onSelectRecipe: (recipe: Recipe) => void;
-  isFavorite?: boolean;
-  onToggleFavorite?: (id: string) => void;
 }
 
+/**
+ * Glanceable recipe card in the library catalog with coarse tap target to enter cooking mode.
+ */
 export const RecipeListCard: React.FC<RecipeListCardProps> = ({
   recipe,
   onSelectRecipe,

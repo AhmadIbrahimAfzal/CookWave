@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   SafeAreaView,
   ScrollView,
@@ -12,7 +12,7 @@ import { colors } from './src/constants/colors';
 import { isTablet } from './src/constants/typography';
 import { SEED_RECIPES } from './src/data/seedRecipes';
 import { Recipe, RecipeCategory } from './src/types/recipe';
-import { VoiceIntent, DidYouMeanOption } from './src/types/voice';
+import { VoiceIntent } from './src/types/voice';
 import { feedbackEngine } from './src/services/feedbackEngine';
 import { storageService } from './src/services/storageService';
 import { useCookWaveTimers } from './src/hooks/useCookWaveTimers';
@@ -32,37 +32,55 @@ import { DidYouMeanModal } from './src/components/DidYouMeanModal';
 import { VoiceCommandHelpModal } from './src/components/VoiceCommandHelpModal';
 import { HciTestingPanel } from './src/components/HciTestingPanel';
 import { SettingsView } from './src/components/SettingsView';
-import { NavigationController, NavScreen } from './src/navigation/NavigationController';
+import { NavigationController } from './src/navigation/NavigationController';
 
+// Primary content views (Timers and Conversion open as quick modals over any screen).
+type MainScreen = 'LIBRARY' | 'COOKING' | 'SETTINGS';
+
+const CATEGORIES: (RecipeCategory | 'All')[] = [
+  'All',
+  'Baking',
+  'Quick Dinners',
+  'Stove-top',
+  'Beverages & Desserts',
+];
+
+/**
+ * Root CookWave application orchestrating recipe navigation, voice intents,
+ * contactless air gestures, concurrent kitchen timers, and triple feedback.
+ */
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState<NavScreen>('LIBRARY');
+  const [currentScreen, setCurrentScreen] = useState<MainScreen>('LIBRARY');
   const [activeRecipe, setActiveRecipe] = useState<Recipe>(SEED_RECIPES[0]);
   const [currentStepIndex, setCurrentStepIndex] = useState<number>(0);
   const [selectedCategory, setSelectedCategory] = useState<RecipeCategory | 'All'>('All');
 
-  // Modals state
+  // Overlay modal visibility state
   const [timerModalVisible, setTimerModalVisible] = useState(false);
   const [conversionModalVisible, setConversionModalVisible] = useState(false);
   const [helpModalVisible, setHelpModalVisible] = useState(false);
   const [didYouMeanVisible, setDidYouMeanVisible] = useState(false);
   const [unrecognizedTranscript, setUnrecognizedTranscript] = useState('');
 
-  // Undo history stack (FR-35)
+  // Step undo history stack (FR-35)
   const [historyStack, setHistoryStack] = useState<number[]>([]);
 
-  // Hooks
+  // Holds the latest stopListening callback without creating a circular hook dependency.
+  const stopListeningRef = useRef<() => void>(() => {});
+
+  // Core multimodal hooks
   const { preferences, updatePreferences } = usePreferences();
   const {
-    timers,
     activeTimers,
     startTimer,
     pauseTimer,
     resumeTimer,
     dismissTimer,
+    dismissCompletedTimer,
     formatTime,
   } = useCookWaveTimers();
 
-  // Navigation handlers
+  // Step navigation handlers shared by touch buttons, voice commands, and air swipes.
   const handleNextStep = useCallback(() => {
     if (currentStepIndex < activeRecipe.steps.length - 1) {
       setHistoryStack((prev) => [...prev, currentStepIndex]);
@@ -139,7 +157,7 @@ export default function App() {
     }
   }, [activeRecipe, currentStepIndex]);
 
-  // Central Action Dispatcher for Voice Intents (Architecture 9.4.1)
+  // Central action dispatcher translating parsed voice intents into app actions (Section 9.4.1).
   const handleVoiceIntent = useCallback(
     (intent: VoiceIntent) => {
       switch (intent.type) {
@@ -185,7 +203,7 @@ export default function App() {
           setConversionModalVisible(true);
           break;
         case 'STOP_LISTENING':
-          voice.stopListening();
+          stopListeningRef.current();
           feedbackEngine.trigger({
             type: 'ACTION_CONFIRM',
             speakText: 'Microphone paused.',
@@ -215,27 +233,27 @@ export default function App() {
   // Voice Recognition Hook
   const voice = useVoiceRecognition({
     onIntentRecognized: handleVoiceIntent,
-    onUncertainty: (options, raw) => {
+    onUncertainty: (_options, raw) => {
       setUnrecognizedTranscript(raw);
       setDidYouMeanVisible(true);
     },
   });
+  stopListeningRef.current = voice.stopListening;
 
   // Air Gesture Tracking Hook (FR-10, FR-11, FR-12)
-  const { gestureState, triggerSwipe, startPalmHold, setHandDetected } = useGestureTracking({
+  const { gestureState, triggerSwipe, startPalmHold } = useGestureTracking({
     enabled: preferences.gestureControlEnabled,
     onSwipeNext: handleNextStep,
     onSwipePrev: handlePrevStep,
     onPalmHold: () => {
-      // Dismiss or pause active timer
-      const dismissed = dismissTimer();
-      if (!dismissed) {
+      // Dismiss an expired alarm first; otherwise pause an active running timer.
+      if (!dismissCompletedTimer()) {
         pauseTimer();
       }
     },
   });
 
-  // Select Recipe from Catalog
+  // Select a recipe from the catalog and switch into hands-free cooking mode.
   const handleSelectRecipe = (recipe: Recipe) => {
     setActiveRecipe(recipe);
     setCurrentStepIndex(0);
@@ -249,7 +267,7 @@ export default function App() {
     });
   };
 
-  // Check for resumed session on mount (FR-28)
+  // Restore last active recipe and step after an app restart (FR-28).
   useEffect(() => {
     storageService.getResumeSession().then((session) => {
       if (session) {
@@ -261,14 +279,6 @@ export default function App() {
       }
     });
   }, []);
-
-  const CATEGORIES: (RecipeCategory | 'All')[] = [
-    'All',
-    'Baking',
-    'Quick Dinners',
-    'Stove-top',
-    'Beverages & Desserts',
-  ];
 
   const filteredRecipes =
     selectedCategory === 'All'
@@ -363,30 +373,6 @@ export default function App() {
                 />
               ))}
             </ScrollView>
-          </View>
-        )}
-
-        {currentScreen === 'TIMERS' && (
-          <View style={styles.screenPlaceholder}>
-            <Text style={styles.screenTitle}>Kitchen Timers</Text>
-            <TouchableOpacity
-              onPress={() => setTimerModalVisible(true)}
-              style={styles.openBtn}
-            >
-              <Text style={styles.openBtnText}>Open Timers Control Panel</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {currentScreen === 'CONVERSION' && (
-          <View style={styles.screenPlaceholder}>
-            <Text style={styles.screenTitle}>In-Place Unit Converter</Text>
-            <TouchableOpacity
-              onPress={() => setConversionModalVisible(true)}
-              style={styles.openBtn}
-            >
-              <Text style={styles.openBtnText}>Open Unit Converter</Text>
-            </TouchableOpacity>
           </View>
         )}
 
@@ -524,28 +510,5 @@ const styles = StyleSheet.create({
   },
   recipeListContent: {
     padding: 20,
-  },
-  screenPlaceholder: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  screenTitle: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: colors.dark.textPrimary,
-    marginBottom: 16,
-  },
-  openBtn: {
-    backgroundColor: colors.dark.primary,
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    borderRadius: 12,
-  },
-  openBtnText: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: colors.dark.primaryText,
   },
 });

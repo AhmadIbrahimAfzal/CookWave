@@ -1,5 +1,7 @@
+/** Supported recipe categories in the curated kitchen library. */
 export type RecipeCategory = 'Baking' | 'Quick Dinners' | 'Stove-top' | 'Beverages & Desserts';
 
+/** Single ingredient entry with quantity, unit, and optional prep notes. */
 export interface Ingredient {
   id: string;
   name: string;
@@ -8,6 +10,7 @@ export interface Ingredient {
   notes?: string;
 }
 
+/** Optional timer suggestion attached to a specific recipe step. */
 export interface TimerPrompt {
   id: string;
   label: string; // e.g. "Boil pasta", "Bake crust"
@@ -15,6 +18,7 @@ export interface TimerPrompt {
   autoPrompt?: boolean;
 }
 
+/** One focused instruction card shown during hands-free cooking mode. */
 export interface RecipeStep {
   stepNumber: number;
   instruction: string;
@@ -24,6 +28,7 @@ export interface RecipeStep {
   estimatedMinutes?: number;
 }
 
+/** Full recipe model matching the planned Supabase/Node.js schema. */
 export interface Recipe {
   id: string;
   title: string;

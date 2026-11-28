@@ -1,5 +1,6 @@
-import { Dimensions, Platform } from 'react-native';
+import { Dimensions } from 'react-native';
 
+// Determine tablet layout breakpoint once at load for responsive scaling.
 const { width } = Dimensions.get('window');
 export const isTablet = width >= 768;
 

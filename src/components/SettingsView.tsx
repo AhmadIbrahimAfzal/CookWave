@@ -9,9 +9,7 @@ import {
 } from 'react-native';
 import {
   Check,
-  Eye,
   Hand,
-  Mic,
   Shield,
   Smartphone,
   Volume2,
@@ -25,6 +23,10 @@ interface SettingsViewProps {
   onUpdatePreferences: (prefs: Partial<UserPreferences>) => void;
 }
 
+/**
+ * Multimodal preferences screen allowing users to toggle gesture, TTS, chime,
+ * and haptic settings in Guest Mode (FR-29, FR-31, FR-32).
+ */
 export const SettingsView: React.FC<SettingsViewProps> = ({
   preferences,
   onUpdatePreferences,

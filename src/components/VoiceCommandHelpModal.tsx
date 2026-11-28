@@ -18,6 +18,10 @@ interface VoiceCommandHelpModalProps {
   onSimulateCommand?: (cmd: string) => void;
 }
 
+/**
+ * Interactive voice command cheatsheet and air-gesture quick guide.
+ * Tapping any example chip triggers that command directly for fast discovery.
+ */
 export const VoiceCommandHelpModal: React.FC<VoiceCommandHelpModalProps> = ({
   visible,
   onClose,
@@ -131,9 +135,9 @@ const styles = StyleSheet.create({
     color: colors.dark.textPrimary,
   },
   closeBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: colors.dark.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',

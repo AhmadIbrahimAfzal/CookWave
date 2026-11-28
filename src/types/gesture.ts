@@ -1,5 +1,7 @@
+/** Contactless air gestures supported by the hand-tracking controller. */
 export type GestureType = 'SWIPE_LEFT' | 'SWIPE_RIGHT' | 'PALM_HOLD' | 'NONE';
 
+/** Live tracking state displayed by the gesture indicator pill. */
 export interface HandTrackingState {
   isHandDetected: boolean;
   isInDetectionZone: boolean;

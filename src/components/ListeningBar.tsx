@@ -9,6 +9,9 @@ interface ListeningBarProps {
   onToggleListening: () => void;
 }
 
+/**
+ * Persistent top microphone bar indicating active voice listening and latest transcript (FR-6).
+ */
 export const ListeningBar: React.FC<ListeningBarProps> = ({
   isListening,
   transcript,

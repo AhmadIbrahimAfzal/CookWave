@@ -1,5 +1,9 @@
 import { Recipe } from '../types/recipe';
 
+/**
+ * Curated offline seed recipes used in Guest Mode and as local fallback
+ * before syncing recipes from the Node.js + Supabase backend.
+ */
 export const SEED_RECIPES: Recipe[] = [
   {
     id: 'sponge-cake',

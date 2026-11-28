@@ -21,12 +21,13 @@ class FeedbackEngine {
     keepScreenAwake: true,
   };
 
+  /** Update runtime preferences so audio/haptic toggles take effect immediately. */
   public updatePreferences(prefs: Partial<UserPreferences>) {
     this.preferences = { ...this.preferences, ...prefs };
   }
 
   /**
-   * Main dispatch for multimodal feedback
+   * Main dispatch for multimodal feedback (haptics, chimes, and optional TTS).
    */
   public async trigger(event: FeedbackEvent): Promise<void> {
     const promises: Promise<void>[] = [];
@@ -174,9 +175,7 @@ class FeedbackEngine {
     }
   }
 
-  /**
-   * TTS Readout
-   */
+  /** Read text aloud via Expo Speech, interrupting any active utterance first. */
   public speak(text: string) {
     if (!this.preferences.speechReadoutEnabled) return;
 
@@ -191,6 +190,7 @@ class FeedbackEngine {
     }
   }
 
+  /** Stop any in-progress TTS readout. */
   public stopSpeaking() {
     try {
       Speech.stop();

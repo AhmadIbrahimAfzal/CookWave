@@ -19,6 +19,10 @@ interface ConversionModalProps {
   onClose: () => void;
 }
 
+/**
+ * In-place culinary unit converter modal with ingredient density presets (FR-21, FR-22).
+ * Keeps users in cooking mode while converting mass, volume, or ingredient-specific amounts.
+ */
 export const ConversionModal: React.FC<ConversionModalProps> = ({
   visible,
   onClose,
@@ -284,9 +288,9 @@ const styles = StyleSheet.create({
     color: colors.dark.textPrimary,
   },
   closeBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: colors.dark.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',

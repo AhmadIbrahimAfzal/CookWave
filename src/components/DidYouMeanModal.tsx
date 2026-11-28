@@ -14,6 +14,10 @@ interface DidYouMeanModalProps {
   onDismiss: () => void;
 }
 
+/**
+ * Error-recovery dialog shown when voice input is ambiguous or noisy (FR-7).
+ * Offers up to three coarse-touch command suggestions plus a retry button.
+ */
 export const DidYouMeanModal: React.FC<DidYouMeanModalProps> = ({
   visible,
   options,
@@ -131,9 +135,9 @@ const styles = StyleSheet.create({
     color: colors.dark.textPrimary,
   },
   closeBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: colors.dark.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',

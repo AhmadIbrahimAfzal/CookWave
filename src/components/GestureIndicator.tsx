@@ -9,6 +9,10 @@ interface GestureIndicatorProps {
   enabled: boolean;
 }
 
+/**
+ * Compact status pill showing whether air gestures are ready, a hand is in zone,
+ * or a 1-second open-palm hold is in progress (FR-14).
+ */
 export const GestureIndicator: React.FC<GestureIndicatorProps> = ({
   gestureState,
   enabled,

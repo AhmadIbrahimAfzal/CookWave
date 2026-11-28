@@ -1,6 +1,6 @@
 import { DidYouMeanOption, VoiceIntent } from '../types/voice';
-import { VOICE_COMMAND_DEFINITIONS } from '../constants/voiceCommands';
 
+/** Output returned by the voice command parser, including fallback suggestions. */
 export interface ParseResult {
   matchFound: boolean;
   intent?: VoiceIntent;
@@ -9,6 +9,10 @@ export interface ParseResult {
   rawTranscript: string;
 }
 
+/**
+ * Parse a spoken kitchen command into a structured VoiceIntent.
+ * Falls back to up to 3 "Did you mean?" options when speech is noisy or partial (FR-7).
+ */
 export function parseVoiceTranscript(raw: string): ParseResult {
   const clean = raw.trim().toLowerCase();
   if (!clean) {
@@ -62,22 +66,24 @@ export function parseVoiceTranscript(raw: string): ParseResult {
     };
   }
 
-  // Step Jump
+  // Step Jump (requires step number >= 1)
   const stepMatch = clean.match(/(?:go\s+to|jump\s+to|step)\s+(?:step\s+)?(\d+)/i);
   if (stepMatch && stepMatch[1]) {
     const stepNum = parseInt(stepMatch[1], 10);
-    return {
-      matchFound: true,
-      uncertain: false,
-      didYouMeanOptions: [],
-      rawTranscript: raw,
-      intent: {
-        type: 'GO_TO_STEP',
+    if (stepNum >= 1) {
+      return {
+        matchFound: true,
+        uncertain: false,
+        didYouMeanOptions: [],
         rawTranscript: raw,
-        confidence: 0.95,
-        params: { stepNumber: stepNum },
-      },
-    };
+        intent: {
+          type: 'GO_TO_STEP',
+          rawTranscript: raw,
+          confidence: 0.95,
+          params: { stepNumber: stepNum },
+        },
+      };
+    }
   }
 
   // B. Timers
@@ -162,31 +168,37 @@ export function parseVoiceTranscript(raw: string): ParseResult {
   if (convMatch) {
     const rawAmt = convMatch[1];
     let amount = parseFloat(rawAmt);
+    // Support spoken/typed fractions like "1/2 cup" while avoiding divide-by-zero.
     if (rawAmt.includes('/')) {
-      const parts = rawAmt.split('/');
-      amount = parseFloat(parts[0]) / parseFloat(parts[1]);
+      const [numStr, denStr] = rawAmt.split('/');
+      const num = parseFloat(numStr);
+      const den = parseFloat(denStr);
+      amount = Number.isFinite(num) && Number.isFinite(den) && den !== 0 ? num / den : NaN;
     }
-    const fromUnit = convMatch[2];
-    const ingredient = convMatch[3]?.trim();
-    const toUnit = convMatch[4];
 
-    return {
-      matchFound: true,
-      uncertain: false,
-      didYouMeanOptions: [],
-      rawTranscript: raw,
-      intent: {
-        type: 'CONVERT_UNITS',
+    if (Number.isFinite(amount)) {
+      const fromUnit = convMatch[2];
+      const ingredient = convMatch[3]?.trim();
+      const toUnit = convMatch[4];
+
+      return {
+        matchFound: true,
+        uncertain: false,
+        didYouMeanOptions: [],
         rawTranscript: raw,
-        confidence: 0.95,
-        params: {
-          amount,
-          fromUnit,
-          toUnit,
-          ingredient,
+        intent: {
+          type: 'CONVERT_UNITS',
+          rawTranscript: raw,
+          confidence: 0.95,
+          params: {
+            amount,
+            fromUnit,
+            toUnit,
+            ingredient,
+          },
         },
-      },
-    };
+      };
+    }
   }
 
   // D. General Controls

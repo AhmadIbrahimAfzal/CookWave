@@ -1,8 +1,8 @@
 # 🍳 CookWave: Hands-Free Recipe Assistant
 
 [![Course](https://img.shields.io/badge/Course-CS--3014%20Applied%20HCI-orange.svg)](https://github.com/AhmadIbrahimAfzal/CookWave)
-[![Status](https://img.shields.io/badge/Status-Specification%20%26%20Interaction%20Design-blue.svg)](https://github.com/AhmadIbrahimAfzal/CookWave)
-[![Platform](https://img.shields.io/badge/Platform-React%20Native%20%7C%20iOS%20%26%20Android-green.svg)](https://github.com/AhmadIbrahimAfzal/CookWave)
+[![Status](https://img.shields.io/badge/Status-Stage%201%20Prototype%20Complete-blue.svg)](https://github.com/AhmadIbrahimAfzal/CookWave)
+[![Platform](https://img.shields.io/badge/Platform-React%20Native%20%7C%20Expo%20%7C%20iOS%20%26%20Android-green.svg)](https://github.com/AhmadIbrahimAfzal/CookWave)
 [![Accessibility](https://img.shields.io/badge/Accessibility-WCAG%202.1%20AA-purple.svg)](https://github.com/AhmadIbrahimAfzal/CookWave)
 [![License](https://img.shields.io/badge/License-MIT-lightgrey.svg)](LICENSE)
 
@@ -82,12 +82,13 @@ graph TD
 
 | Layer | Technology | Purpose |
 |---|---|---|
-| **Mobile Framework** | React Native (TypeScript) | Cross-platform mobile client for iOS and Android |
-| **Gesture Tracking** | MediaPipe Hand Tracking / VisionCamera | On-device contactless gesture detection via front camera |
-| **Speech Services** | `@react-native-voice/voice` & Native TTS | Low-latency on-device speech-to-text and text-to-speech |
-| **Backend & API** | Node.js / Express | Recipe repository catalog, syncing, and data management |
-| **Local Storage** | SQLite / AsyncStorage | Offline recipe caching and user preference persistence |
-| **UI Design System** | Custom High-Contrast Tokens | Minimalist, glanceable UI designed for kitchen distance |
+| **Mobile Framework** | React Native `0.88` + Expo SDK `58` (TypeScript) | Cross-platform mobile client for iOS, Android, and tablets |
+| **Backend & API** | Node.js + Express (TypeScript) | Recipe catalog API, Schema.org recipe importing, and sync orchestration *(Stage 2)* |
+| **Database & Auth** | Supabase (PostgreSQL, Auth, Storage, RLS) | Cloud recipe storage, user accounts, and cross-device preference/session sync *(Stage 2)* |
+| **Local Offline Cache** | `@react-native-async-storage/async-storage` | Guest-first offline persistence for preferences, favorites, and resume state |
+| **Speech & Haptics** | `expo-speech`, `expo-haptics`, Web Speech / Native STT | Triple feedback loop, TTS readouts, and hands-free voice command parsing |
+| **Gesture Tracking** | Wizard-of-Oz Harness *(Stage 1)* → MediaPipe / VisionCamera *(Stage 2)* | Contactless air swipes and 1-second open-palm holds via front camera |
+| **UI Design System** | Custom High-Contrast Tokens (`>= 48dp` targets) | Minimalist, glanceable dark-mode UI designed for 4–6 ft kitchen distance |
 
 ---
 
@@ -95,15 +96,22 @@ graph TD
 
 ```text
 CookWave/
-├── CookWave_PRD_HCI.md   # Comprehensive Product Requirements & HCI Interaction Document
-├── README.md             # Project documentation and developer reference
-├── package.json          # Node / React Native dependencies (upcoming)
-├── src/                  # Application source code (upcoming)
-│   ├── components/       # Touch, Gesture, & Display Components
-│   ├── hooks/            # Voice Recognition & MediaPipe Vision Hooks
-│   ├── navigation/       # Shallow Flow & Recipe Navigation
-│   └── services/         # Audio, Haptics, & Timer Dispatcher
-└── assets/               # Audio chimes, icons, and visual assets
+├── App.tsx                 # Root multimodal orchestrator & central voice/gesture dispatcher
+├── index.ts                # Expo root component entry point
+├── CookWave_PRD_HCI.md     # Comprehensive Product Requirements & HCI Interaction Document
+├── status.md               # Living development status, QA checklist, and Stage 2+ roadmap
+├── README.md               # Project documentation and developer reference
+├── package.json            # React Native / Expo dependencies and scripts
+├── tsconfig.json           # Strict TypeScript configuration with @/* path alias
+├── src/
+│   ├── components/         # Kitchen-ready UI cards, modals, bars, and HCI testing panel
+│   ├── constants/          # High-contrast colors, typography, densities, voice commands
+│   ├── data/               # Curated offline seed recipes
+│   ├── hooks/              # Voice recognition, gesture tracking, timers, and preferences
+│   ├── navigation/         # Shallow bottom bar / tablet rail navigation controller
+│   ├── services/           # Voice parser, timer manager, unit converter, feedback, storage
+│   └── types/              # Shared TypeScript interfaces for recipes, timers, voice, gestures
+└── assets/                 # App icons and splash assets
 ```
 
 ---

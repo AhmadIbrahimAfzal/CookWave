@@ -3,6 +3,7 @@
  * Supports primary English voice commands with Roman Urdu synonym mappings.
  */
 
+/** Shape of a voice command entry used in the in-app help cheatsheet. */
 export interface VoiceCommandDefinition {
   intent: string;
   patterns: RegExp[];

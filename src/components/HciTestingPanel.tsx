@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { ChevronDown, ChevronUp, FlaskConical, Hand, Sparkles, Volume2, Wand2 } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, FlaskConical } from 'lucide-react-native';
 import { colors } from '../constants/colors';
 
 interface HciTestingPanelProps {
@@ -11,6 +11,10 @@ interface HciTestingPanelProps {
   onSimulateVoiceError: () => void;
 }
 
+/**
+ * Collapsible Wizard-of-Oz evaluation toolbar (PRD Section 12.3).
+ * Allows simulating air gestures, voice commands, and noisy fallbacks without hardware sensors.
+ */
 export const HciTestingPanel: React.FC<HciTestingPanelProps> = ({
   onSimulateSwipeRight,
   onSimulateSwipeLeft,

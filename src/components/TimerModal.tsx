@@ -25,6 +25,9 @@ interface TimerModalProps {
   formatTime: (seconds: number) => string;
 }
 
+/**
+ * Full-screen bottom-sheet modal for managing active timers and starting preset countdowns.
+ */
 export const TimerModal: React.FC<TimerModalProps> = ({
   visible,
   onClose,

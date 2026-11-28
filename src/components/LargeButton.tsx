@@ -1,11 +1,12 @@
 import React from 'react';
 import {
+  ActivityIndicator,
   StyleSheet,
   Text,
-  TouchableOpacity,
-  ViewStyle,
   TextStyle,
-  ActivityIndicator,
+  TouchableOpacity,
+  View,
+  ViewStyle,
 } from 'react-native';
 import { colors } from '../constants/colors';
 import { touchTargets } from '../constants/typography';
@@ -24,6 +25,10 @@ export interface LargeButtonProps {
   accessibilityLabel?: string;
 }
 
+/**
+ * Coarse touch button meeting CookWave's >=48dp touch-target requirement (FR-38).
+ * Triggers tactile/audio confirmation feedback on press.
+ */
 export const LargeButton: React.FC<LargeButtonProps> = ({
   label,
   onPress,
@@ -105,7 +110,7 @@ export const LargeButton: React.FC<LargeButtonProps> = ({
         <ActivityIndicator color={getTextColor()} />
       ) : (
         <>
-          {icon && <span style={styles.iconContainer}>{icon}</span>}
+          {icon && <View style={styles.iconContainer}>{icon}</View>}
           <Text
             style={[
               styles.text,
@@ -136,7 +141,6 @@ const styles = StyleSheet.create({
   },
   iconContainer: {
     marginRight: 10,
-    display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
   },

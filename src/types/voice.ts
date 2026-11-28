@@ -1,3 +1,4 @@
+/** Canonical voice intent identifiers supported by the command dispatcher. */
 export type VoiceIntentType =
   | 'NEXT_STEP'
   | 'PREV_STEP'
@@ -14,6 +15,7 @@ export type VoiceIntentType =
   | 'HELP'
   | 'UNDO';
 
+/** Structured intent extracted from a raw voice transcript. */
 export interface VoiceIntent {
   type: VoiceIntentType;
   rawTranscript: string;
@@ -30,12 +32,14 @@ export interface VoiceIntent {
   };
 }
 
+/** Fallback suggestion shown in the "Did you mean?" modal for noisy speech. */
 export interface DidYouMeanOption {
   id: string;
   label: string;
   intent: VoiceIntent;
 }
 
+/** Reactive voice recognition state exposed to the UI. */
 export interface RecognitionState {
   isListening: boolean;
   transcript: string;

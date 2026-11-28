@@ -1,5 +1,7 @@
+/** Preferred unit system for recipe display and unit conversion defaults. */
 export type MeasurementSystem = 'metric' | 'imperial';
 
+/** Persisted user settings stored locally (and synced via Supabase in Stage 2). */
 export interface UserPreferences {
   measurementSystem: MeasurementSystem; // 'metric' (g, ml) or 'imperial' (cups, oz)
   highContrastMode: boolean; // default true for high kitchen legibility

@@ -13,6 +13,9 @@ interface TimerBarProps {
   formatTime: (seconds: number) => string;
 }
 
+/**
+ * Top banner showing up to 4 concurrent active/expired kitchen timers at a glance (FR-17).
+ */
 export const TimerBar: React.FC<TimerBarProps> = ({
   timers,
   onOpenTimerModal,
@@ -92,6 +95,7 @@ export const TimerBar: React.FC<TimerBarProps> = ({
                 {isDone ? (
                   <TouchableOpacity
                     onPress={() => onDismissTimer(timer.id)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     style={styles.actionBtnDismiss}
                     accessibilityLabel={`Dismiss ${timer.name} alert`}
                   >
@@ -103,6 +107,7 @@ export const TimerBar: React.FC<TimerBarProps> = ({
                       onPress={() =>
                         isPaused ? onResumeTimer(timer.id) : onPauseTimer(timer.id)
                       }
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                       style={styles.actionBtn}
                       accessibilityLabel={isPaused ? `Resume ${timer.name}` : `Pause ${timer.name}`}
                     >
@@ -114,6 +119,7 @@ export const TimerBar: React.FC<TimerBarProps> = ({
                     </TouchableOpacity>
                     <TouchableOpacity
                       onPress={() => onDismissTimer(timer.id)}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                       style={styles.actionBtn}
                       accessibilityLabel={`Dismiss ${timer.name}`}
                     >

@@ -4,7 +4,7 @@ import { DidYouMeanOption, VoiceIntent } from '../types/voice';
 import { parseVoiceTranscript } from '../services/voiceParser';
 import { feedbackEngine } from '../services/feedbackEngine';
 
-// Extended type for Web Speech API
+// Minimal Web Speech API typings used when running in Expo Web / browser simulators.
 interface SpeechRecognitionEvent {
   results: {
     [index: number]: {
@@ -29,10 +29,16 @@ interface WebSpeechRecognition {
   onerror: (event: unknown) => void;
 }
 
-export function useVoiceRecognition(options: {
+interface VoiceRecognitionOptions {
   onIntentRecognized: (intent: VoiceIntent) => void;
   onUncertainty?: (options: DidYouMeanOption[], rawTranscript: string) => void;
-}) {
+}
+
+/**
+ * Manages microphone listening state, silence timeouts, and intent parsing.
+ * Uses Web Speech API on web and supports simulated commands for native Wizard-of-Oz testing.
+ */
+export function useVoiceRecognition(options: VoiceRecognitionOptions) {
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [didYouMeanOptions, setDidYouMeanOptions] = useState<DidYouMeanOption[]>([]);
@@ -41,18 +47,37 @@ export function useVoiceRecognition(options: {
   const recognitionRef = useRef<WebSpeechRecognition | null>(null);
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Clear silence timeout
+  // Keep latest callbacks in refs so SpeechRecognition is initialized only once on mount.
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+
+  /** Stop active listening and clear any pending silence timeout. */
+  const stopListening = useCallback(() => {
+    if (silenceTimerRef.current) {
+      clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = null;
+    }
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // Ignore stop errors if recognition was already idle.
+      }
+    }
+    setIsListening(false);
+  }, []);
+
+  /** Reset the 6-second inactivity timer that pauses listening (FR-6). */
   const resetSilenceTimeout = useCallback(() => {
     if (silenceTimerRef.current) {
       clearTimeout(silenceTimerRef.current);
     }
-    // Stop listening after 6 seconds of silence (FR-6)
     silenceTimerRef.current = setTimeout(() => {
       stopListening();
     }, 6000);
-  }, []);
+  }, [stopListening]);
 
-  // Process incoming speech text
+  /** Parse a spoken or simulated transcript into an intent or fallback prompt. */
   const processTranscript = useCallback(
     (text: string) => {
       setTranscript(text);
@@ -61,22 +86,20 @@ export function useVoiceRecognition(options: {
       const result = parseVoiceTranscript(text);
       if (result.matchFound && result.intent) {
         setDidYouMeanOptions([]);
-        options.onIntentRecognized(result.intent);
+        optionsRef.current.onIntentRecognized(result.intent);
       } else if (result.uncertain) {
         setDidYouMeanOptions(result.didYouMeanOptions);
-        if (options.onUncertainty) {
-          options.onUncertainty(result.didYouMeanOptions, text);
-        }
+        optionsRef.current.onUncertainty?.(result.didYouMeanOptions, text);
         feedbackEngine.trigger({
           type: 'ERROR_SWEEP',
           speakText: 'I did not catch that. Please select an option or try again.',
         });
       }
     },
-    [options, resetSilenceTimeout]
+    [resetSilenceTimeout]
   );
 
-  // Initialize Speech Recognition on mount if supported
+  // Initialize browser speech recognition once on mount when running on web.
   useEffect(() => {
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       const SpeechRecognition =
@@ -97,8 +120,7 @@ export function useVoiceRecognition(options: {
         recognition.onresult = (event: SpeechRecognitionEvent) => {
           const last = event.results[Object.keys(event.results).length - 1];
           if (last && last[0]) {
-            const spokenText = last[0].transcript;
-            processTranscript(spokenText);
+            processTranscript(last[0].transcript);
           }
         };
 
@@ -122,12 +144,13 @@ export function useVoiceRecognition(options: {
         try {
           recognitionRef.current.abort();
         } catch {
-          // ignore
+          // Ignore cleanup errors on unmount.
         }
       }
     };
   }, [processTranscript]);
 
+  /** Activate listening and clear any stale ambiguity suggestions. */
   const startListening = useCallback(() => {
     setDidYouMeanOptions([]);
     setTranscript('');
@@ -145,20 +168,7 @@ export function useVoiceRecognition(options: {
     }
   }, [resetSilenceTimeout]);
 
-  const stopListening = useCallback(() => {
-    if (silenceTimerRef.current) {
-      clearTimeout(silenceTimerRef.current);
-    }
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch {
-        // ignore
-      }
-    }
-    setIsListening(false);
-  }, []);
-
+  /** Toggle microphone listening state. */
   const toggleListening = useCallback(() => {
     if (isListening) {
       stopListening();
@@ -167,7 +177,7 @@ export function useVoiceRecognition(options: {
     }
   }, [isListening, startListening, stopListening]);
 
-  // Simulation mode for Wizard-of-Oz testing (PRD Section 12.3)
+  /** Inject a simulated transcript for Wizard-of-Oz evaluation (PRD Section 12.3). */
   const simulateCommand = useCallback(
     (text: string) => {
       processTranscript(text);
@@ -175,13 +185,11 @@ export function useVoiceRecognition(options: {
     [processTranscript]
   );
 
-  const selectDidYouMeanOption = useCallback(
-    (option: DidYouMeanOption) => {
-      setDidYouMeanOptions([]);
-      options.onIntentRecognized(option.intent);
-    },
-    [options]
-  );
+  /** Dispatch the user's chosen option from the "Did you mean?" dialog. */
+  const selectDidYouMeanOption = useCallback((option: DidYouMeanOption) => {
+    setDidYouMeanOptions([]);
+    optionsRef.current.onIntentRecognized(option.intent);
+  }, []);
 
   return {
     isListening,

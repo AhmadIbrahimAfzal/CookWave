@@ -3,6 +3,9 @@ import { UserPreferences } from '../types/preferences';
 import { storageService } from '../services/storageService';
 import { feedbackEngine } from '../services/feedbackEngine';
 
+/**
+ * Loads, stores, and synchronizes user preferences with StorageService and FeedbackEngine.
+ */
 export function usePreferences() {
   const [preferences, setPreferences] = useState<UserPreferences>({
     measurementSystem: 'metric',
@@ -18,6 +21,7 @@ export function usePreferences() {
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
+    // Hydrate saved preferences from AsyncStorage on startup.
     storageService.getPreferences().then((prefs) => {
       setPreferences(prefs);
       feedbackEngine.updatePreferences(prefs);
@@ -25,6 +29,7 @@ export function usePreferences() {
     });
   }, []);
 
+  /** Persist partial preference updates and apply them to the feedback engine. */
   const updatePreferences = async (newPrefs: Partial<UserPreferences>) => {
     const updated = await storageService.savePreferences(newPrefs);
     setPreferences(updated);

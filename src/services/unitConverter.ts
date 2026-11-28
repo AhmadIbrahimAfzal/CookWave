@@ -5,6 +5,7 @@ import {
   IngredientDensity,
 } from '../constants/densities';
 
+/** Structured output returned by convertUnits for UI and TTS display. */
 export interface ConversionResult {
   success: boolean;
   sourceAmount: number;
@@ -18,10 +19,12 @@ export interface ConversionResult {
   errorMessage?: string;
 }
 
+/** Look up an ingredient's density entry by matching common names or aliases. */
 export function findDensity(ingredientQuery?: string): IngredientDensity | undefined {
   if (!ingredientQuery) return undefined;
   const clean = ingredientQuery.toLowerCase().trim();
-  
+  if (!clean) return undefined;
+
   for (const key of Object.keys(INGREDIENT_DENSITIES)) {
     const item = INGREDIENT_DENSITIES[key];
     if (item.aliases.some((alias) => clean.includes(alias) || alias.includes(clean))) {
@@ -31,12 +34,30 @@ export function findDensity(ingredientQuery?: string): IngredientDensity | undef
   return undefined;
 }
 
+/**
+ * Convert between mass and/or volume culinary units.
+ * Uses ingredient density tables when crossing between mass and volume (FR-21, FR-23).
+ */
 export function convertUnits(
   amount: number,
   fromUnit: string,
   toUnit: string,
   ingredientQuery?: string
 ): ConversionResult {
+  if (!Number.isFinite(amount) || amount < 0) {
+    return {
+      success: false,
+      sourceAmount: amount,
+      sourceUnit: fromUnit,
+      targetAmount: 0,
+      targetUnit: toUnit,
+      isApproximate: false,
+      displayString: 'Enter a valid positive amount',
+      spokenString: 'Please provide a valid positive amount to convert.',
+      errorMessage: 'Invalid conversion amount',
+    };
+  }
+
   const fromClean = fromUnit.toLowerCase().trim();
   const toClean = toUnit.toLowerCase().trim();
 

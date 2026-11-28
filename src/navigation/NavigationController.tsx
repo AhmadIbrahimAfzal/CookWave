@@ -4,6 +4,7 @@ import { ArrowRightLeft, BookOpen, Clock, Settings, Utensils } from 'lucide-reac
 import { colors } from '../constants/colors';
 import { touchTargets, isTablet } from '../constants/typography';
 
+/** Top-level shallow navigation targets (Section 9.1). */
 export type NavScreen = 'LIBRARY' | 'COOKING' | 'TIMERS' | 'CONVERSION' | 'SETTINGS';
 
 interface NavigationControllerProps {
@@ -13,6 +14,10 @@ interface NavigationControllerProps {
   hasActiveRecipe: boolean;
 }
 
+/**
+ * Shallow navigation bar (bottom bar on phones, side rail on tablets).
+ * Keeps every primary tool within one tap using >=48dp touch targets.
+ */
 export const NavigationController: React.FC<NavigationControllerProps> = ({
   currentScreen,
   onNavigate,

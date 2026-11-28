@@ -32,6 +32,10 @@ interface ActiveStepCardProps {
   canUndo?: boolean;
 }
 
+/**
+ * Single-step focused recipe card designed for 4–6 foot kitchen legibility (FR-1, FR-36).
+ * Combines step progress dots, highlighted ingredients, inline timers, and coarse navigation buttons.
+ */
 export const ActiveStepCard: React.FC<ActiveStepCardProps> = ({
   recipe,
   currentStepIndex,
@@ -83,6 +87,7 @@ export const ActiveStepCard: React.FC<ActiveStepCardProps> = ({
           <TouchableOpacity
             key={s.stepNumber}
             onPress={() => onJumpToStep(idx)}
+            hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
             style={[
               styles.stepDot,
               idx === currentStepIndex && styles.stepDotActive,
@@ -176,7 +181,7 @@ export const ActiveStepCard: React.FC<ActiveStepCardProps> = ({
           icon={<ArrowLeft size={22} color={colors.dark.textPrimary} />}
           onPress={onPrevStep}
           disabled={currentStepIndex === 0}
-          style={styles.navBtnSide}
+          style={styles.navBtn}
           accessibilityLabel="Go to previous recipe step"
         />
 
@@ -186,7 +191,7 @@ export const ActiveStepCard: React.FC<ActiveStepCardProps> = ({
           variant="secondary"
           icon={<Volume2 size={22} color={colors.dark.primary} />}
           onPress={onReadStepAloud}
-          style={styles.navBtnCenter}
+          style={styles.navBtn}
           accessibilityLabel="Read current step instructions aloud"
         />
 
@@ -201,7 +206,7 @@ export const ActiveStepCard: React.FC<ActiveStepCardProps> = ({
             />
           }
           onPress={onNextStep}
-          style={styles.navBtnSide}
+          style={styles.navBtn}
           accessibilityLabel="Advance to next recipe step"
         />
       </View>
@@ -406,12 +411,8 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 12,
   },
-  navBtnSide: {
-    flex: 2,
-    minHeight: touchTargets.heroTouchSize, // 64dp
-  },
-  navBtnCenter: {
-    flex: 2,
+  navBtn: {
+    flex: 1,
     minHeight: touchTargets.heroTouchSize, // 64dp
   },
 });
